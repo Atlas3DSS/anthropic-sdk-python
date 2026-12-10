@@ -1,5 +1,38 @@
 # Anthropic Python API Library
 
+## What We Cannot Say
+
+- `certifies_zero_unknowns: false`.
+- **Fork provenance and authorship boundary:** `Atlas3DSS/anthropic-sdk-python` is a GitHub fork of [`anthropics/anthropic-sdk-python`](https://github.com/anthropics/anthropic-sdk-python) (MIT License, Copyright 2023 Anthropic, PBC; Stainless-generated SDK). All non-README code/assets match upstream commit `6c3b8078871e0ce339f8c3f48de3392a2f4a15e3` (`0` non-README code commits ahead of `6c3b8078871e0ce339f8c3f48de3392a2f4a15e3`, upstream release `0.3.13`, 2023-09-12); the sole Atlas3DSS addition is this README-only epistemic header. Atlas3DSS makes no claim of original authorship over any SDK code, tests, types, or upstream documentation.
+- **Unverified runtime, test, and security posture:** Atlas3DSS has not run `pytest`, `mypy`, `pyright`, `nox`, or live API requests against this snapshot, and has not independently audited upstream code, bundled `src/anthropic/tokenizer.json`, or `poetry.lock` dependencies for defects, vulnerabilities, or compatibility with current Python runtimes.
+- **Stale snapshot and API-surface limits:** As of 2026-12-09, commit `6c3b8078871e0ce339f8c3f48de3392a2f4a15e3` is 1,950 commits behind `anthropics/anthropic-sdk-python:main`. This snapshot implements only the legacy text-completions resource (`POST /v1/complete` via `client.completions.create`, `anthropic-version: 2023-06-01`, `claude-2` and `claude-instant-1` literals) and offline `client.count_tokens`. It does not include the Messages API or later Claude model families; this fork does not establish whether live Anthropic endpoints still accept `v0.3.13` requests, whether `claude-2` remains callable, or whether offline `count_tokens()` matches current server billing.
+- **Preserved upstream documentation hazards:** In the verbatim upstream README below, first-person references (`we`, `our`) refer to Anthropic, not Atlas3DSS. The PyPI badge, `pip install anthropic` command, and upstream `api.md` URL resolve to current upstream releases rather than this frozen `0.3.13` tree (see local [api.md](./api.md) for this commit's surface). Unmodified upstream documentation defects remain verbatim below: the status-code table omits `409` (`ConflictError`), the streaming diff under *Migration from v0.2.x and below* has an unclosed quote (`text = "`), async/timeout snippets omit `import asyncio` and `import httpx`, and the *Timeouts* override example passes `timeout=5 * 1000` (5,000 seconds in `httpx`).
+- **No maintenance or compatibility guarantee:** This fork does not prove or guarantee upstream syncing, security backports, or backwards compatibility.
+
+## What We Can Falsify
+
+| # | Falsifiable Statement | Binary Kill Condition | Status |
+|---|---|---|---|
+| 1 | All non-README code/assets in `Atlas3DSS/anthropic-sdk-python` match upstream `anthropics/anthropic-sdk-python` commit `6c3b8078871e0ce339f8c3f48de3392a2f4a15e3` (`0` non-README code commits ahead of `6c3b8078871e0ce339f8c3f48de3392a2f4a15e3`); the sole Atlas3DSS addition is this README-only epistemic header. | `git diff 6c3b8078871e0ce339f8c3f48de3392a2f4a15e3..HEAD -- . ':!README.md'` outputs any non-empty diff. | `not yet falsified` |
+| 2 | `pyproject.toml` and `src/anthropic/_version.py` declare version `0.3.13`, and `src/anthropic/resources/__init__.py` exports only `Completions` and `AsyncCompletions` (matching local `api.md`, which documents only `client.count_tokens` and `POST /v1/complete`). | `pyproject.toml` or `src/anthropic/_version.py` declares a version other than `0.3.13`, or `src/anthropic/resources/__init__.py` exports any resource other than `Completions` and `AsyncCompletions`. | `not yet falsified` |
+| 3 | `src/anthropic/_client.py` defaults to `base_url="https://api.anthropic.com"` and header `"anthropic-version": "2023-06-01"`, while `src/anthropic/_base_client.py` defines `DEFAULT_TIMEOUT = Timeout(timeout=600.0, connect=5.0)`, `DEFAULT_MAX_RETRIES = 2`, and automatic retry checks for HTTP `409`, `429`, and `>= 500`. | Any of those defaults, header strings, or retry status checks differs in `src/anthropic/_client.py` or `src/anthropic/_base_client.py`. | `not yet falsified` |
+| 4 | The preserved upstream README status-code table lists every HTTP status-code subclass returned by `BaseClient._make_status_error` in `src/anthropic/_base_client.py`. | `src/anthropic/_base_client.py` maps an HTTP status code to a dedicated `APIStatusError` subclass absent from the README table (observed: HTTP `409` maps to `exceptions.ConflictError` in `src/anthropic/_base_client.py`, omitted from the table). | `falsified` |
+| 5 | Executing `pytest` (with a mock server on `API_BASE_URL` for `tests/api_resources/`), `mypy`, `pyright`, and `nox -s test-pydantic-v1` against this `0.3.13` tree completes with zero errors. | Any test in `tests/` or configured static check (`mypy`, `pyright`) exits non-zero on this checkout. | `untested` |
+| 6 | Requests emitted by this `0.3.13` client (`POST /v1/complete`, `anthropic-version: 2023-06-01`, `model="claude-2"`) succeed against live `https://api.anthropic.com`, and local `client.count_tokens()` via `src/anthropic/tokenizer.json` matches live server token billing. | Live `https://api.anthropic.com` rejects the `v0.3.13` request/model with a 4xx status, or `client.count_tokens(text)` diverges from server-reported input token counts on a test prompt. | `untested` |
+
+## What We Cannot Falsify
+
+The following are chosen human commitments and policy boundaries with zero weight inside formal or empirical verdicts:
+
+- **Custodial fork policy:** Keeping `Atlas3DSS/anthropic-sdk-python` as a public fork pinned to upstream `0.3.13` (`6c3b8078871e0ce339f8c3f48de3392a2f4a15e3`) instead of syncing upstream `main` or removing the fork is an organizational curation choice.
+- **Verbatim upstream preservation:** Retaining the upstream README verbatim below this header (including upstream first-person voice, links, and minor documentation typos) is an attribution and non-distortion policy.
+- **License choice:** Distribution under the upstream [MIT License](./LICENSE) (`Copyright 2023 Anthropic, PBC`) is a legal licensing commitment, not an empirical claim.
+- **Upstream design and versioning conventions:** Upstream engineering preferences documented below (Stainless OpenAPI generation, Pydantic response models, `python-dotenv` usage, `"basic"` VS Code type checking, and the upstream SemVer minor-version exception policy) are normative conventions, not falsifiable statements.
+
+---
+
+> **Upstream Documentation (`anthropics/anthropic-sdk-python`, commit `6c3b8078871e0ce339f8c3f48de3392a2f4a15e3`, release `0.3.13`, MIT License — Copyright 2023 Anthropic, PBC):** Preserved verbatim below.
+
 [![PyPI version](https://img.shields.io/pypi/v/anthropic.svg)](https://pypi.org/project/anthropic/)
 
 The Anthropic Python library provides convenient access to the Anthropic REST API from any Python 3.7+
